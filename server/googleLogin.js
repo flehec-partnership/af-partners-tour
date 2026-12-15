@@ -2,7 +2,7 @@ import {randomBytes,createHash,timingSafeEqual} from 'node:crypto';
 import {SUPABASE_URL} from '../src/authConfig.js';
 import {cookie,sameOrigin,supabaseRequest,dashboardIdentity,saveSession} from './auth.js';
 const TRANSIENT='__Host-dashboard-google';
-const HOSTS=new Set(['af-partners-tour.vercel.app']);
+const HOSTS=new Set(['af-partners-tour.vercel.app','af-partners-tour-git-codex-approve-7e1039-flehec-5513s-projects.vercel.app']);
 const transient=(value,ttl)=>`${TRANSIENT}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${ttl}`;
 export const googleOrigin=req=>{const host=req.headers.host;if(HOSTS.has(host)||host===process.env.VERCEL_URL&&host?.endsWith('.vercel.app'))return 'https://'+host;return null;};
 export async function beginGoogle(req,res,{fetchImpl=fetch}={}){
