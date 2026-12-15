@@ -35,5 +35,7 @@ export async function completeGoogle(req,res,{fetchImpl=fetch}={}){
  const identity=await dashboardIdentity({...req,headers:{...req.headers,cookie:'__Host-dashboard-access='+token}},{allowPending:true,fetchImpl});
  if(!identity){await supabaseRequest('/auth/v1/logout?scope=local',{method:'POST',token,fetchImpl});return failed();}
  saveSession(res,result.data);res.setHeader('Set-Cookie',[...res.getHeader('Set-Cookie'),transient('',0)]);
- return res.redirect(303,'/');
+ // End the cross-site OAuth redirect chain before using Strict session cookies.
+ res.setHeader('Content-Type','text/html; charset=utf-8');
+ return res.status(200).send('<!doctype html><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>Signing in…</title><p>Signing in… <a href="/">Continue</a></p><script>location.replace("/")</script>');
 }
