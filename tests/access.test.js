@@ -11,6 +11,6 @@ test('pending users see approval message while approved AF users can read the or
  const old=fetch;let approved=false;
  globalThis.fetch=async input=>({ok:true,json:async()=>String(input).includes('/auth/v1/user')?{id:'u',email:'colleague@assessfirst.com',email_confirmed_at:'now'}:String(input).includes('request_application_access')?{approval_state:approved?'approved':'pending'}:[{role:'manager',active:false,approval_state:'pending'}]});
  try{let r=res();await handler({...request(''),headers:{cookie:'__Host-dashboard-access=test'}},r);assert.equal(r.code,200);assert.match(r.body,/Access request sent/);
- approved=true;r=res();await handler({...request(''),headers:{cookie:'__Host-dashboard-access=test'}},r);assert.equal(r.code,200);assert.ok(Buffer.isBuffer(r.body));assert.match(r.body.toString(),/<html/);assert.doesNotMatch(r.body.toString(),/Access request sent/);
+ approved=true;r=res();await handler({...request(''),headers:{cookie:'__Host-dashboard-access=test'}},r);assert.equal(r.code,200);assert.equal(typeof r.body,"string");assert.match(r.body.toString(),/<html/);assert.doesNotMatch(r.body.toString(),/Access request sent/);
  }finally{globalThis.fetch=old;}
 });
