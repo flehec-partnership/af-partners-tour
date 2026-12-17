@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {runInNewContext} from 'node:vm';
+import {adminPage} from '../server/adminPage.js';
+test('Admin controls sort, hide and restore rejected rows without changing access',async()=>{
+ const node=()=>({children:[],style:{},textContent:'',checked:false,append(c){this.children.push(c);},replaceChildren(){this.children=[];},setAttribute(k,v){this[k]=v;}});
+ const ids=Object.fromEntries(['rows','notice','pending','show-hidden','add','email'].map(id=>[id,node()]));
+ const headers=['email','approval_state','created_at','account_created_at','last_sign_in_at','last_seen_at'].map(sort=>({...node(),dataset:{sort},parentElement:node()}));
+ const accounts=[{email:'z@example.com',role:'viewer',approval_state:'rejected',reviewed_at:'old',created_at:'2026-02-01'},{email:'a@example.com',role:'viewer',approval_state:'pending',created_at:'2026-01-01'}];
+ const saved=new Map();let writes=0;
+ const context={document:{getElementById:id=>ids[id],querySelectorAll:()=>headers,createElement:()=>node()},localStorage:{getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v)},fetch:async(url,options)=>{if(options?.method==='POST')writes++;return {ok:true,json:async()=>({accounts})};},setInterval:()=>{}};
+ const html=adminPage();runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],context);await context.load();
+ assert.equal(ids.rows.children[0].children[0].textContent,'z@example.com');
+ headers[0].onclick();assert.equal(ids.rows.children[0].children[0].textContent,'z@example.com');
+ headers[0].onclick();assert.equal(ids.rows.children[0].children[0].textContent,'a@example.com');assert.equal(headers[0].parentElement['aria-sort'],'ascending');
+ const rejected=ids.rows.children.find(tr=>tr.children[0].textContent==='z@example.com');rejected.children.at(-1).children.find(button=>button.textContent==='Hide row').onclick();
+ assert.equal(ids.rows.children.length,1);assert.equal(ids.pending.textContent,'· 1 pending');assert.equal(writes,0);
+ ids['show-hidden'].checked=true;ids['show-hidden'].onchange();assert.equal(ids.rows.children.length,2);
+ ids.rows.children.find(tr=>tr.children[0].textContent==='z@example.com').children.at(-1).children.find(button=>button.textContent==='Restore row').onclick();
+ ids['show-hidden'].checked=false;ids['show-hidden'].onchange();assert.equal(ids.rows.children.length,2);
+ assert.equal(accounts[0].approval_state,'rejected');assert.equal(writes,0);
+});
